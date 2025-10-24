@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel de Gestão - Mercado Livre</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    .card {
+      background-color: #1e293b;
+    }
+    input, select {
+      background-color: #334155;
+      color: white;
+      border: none;
+    }
+    input:focus {
+      outline: 2px solid #38bdf8;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background-color: #334155;
+    }
+    tr:nth-child(even) {
+      background-color: #1e293b;
+    }
+    tr:nth-child(odd) {
+      background-color: #0f172a;
+    }
+    @media (max-width: 640px) {
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+      thead {
+        display: none;
+      }
+      tr {
+        margin-bottom: 10px;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 8px;
+      }
+      td {
+        text-align: left;
+        display: flex;
+        justify-content: space-between;
+        border: none;
+      }
+      td::before {
+        content: attr(data-label);
+        font-weight: bold;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4">
+
+  <header class="text-center mb-6">
+    <h1 class="text-2xl font-bold text-cyan-400">Gestão PJ - Mercado Livre</h1>
+    <p class="text-gray-400">Controle seus dias de trabalho e ganhos</p>
+  </header>
+
+  <section class="card rounded-2xl p-4 max-w-xl mx-auto mb-6">
+    <h2 class="text-lg font-semibold mb-2 text-cyan-300">Novo Registro</h2>
+    <form id="form" class="grid gap-3">
+      <input type="date" id="data" required class="p-2 rounded">
+      <input type="time" id="horaInicio" required class="p-2 rounded" placeholder="Hora de início">
+      <input type="time" id="horaFim" required class="p-2 rounded" placeholder="Hora de fim">
+      <input type="number" id="valor" required class="p-2 rounded" placeholder="Valor da diária (R$)">
+      <input type="number" id="rotas" required class="p-2 rounded" placeholder="Quantidade de rotas">
+      <button type="submit" class="bg-cyan-500 hover:bg-cyan-600 text-white rounded p-2 font-semibold">
+        Salvar Registro
+      </button>
+    </form>
+  </section>
+
+  <section class="max-w-4xl mx-auto">
+    <h2 class="text-lg font-semibold text-center mb-3 text-cyan-300">Registros</h2>
+    <div class="overflow-x-auto">
+      <table id="tabela" class="text-sm">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Início</th>
+            <th>Fim</th>
+            <th>Diária (R$)</th>
+            <th>Rotas</th>
+            <th>Total (R$)</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="text-center text-gray-500 text-sm mt-6">
+    Feito por Guilherme © <span id="ano"></span>
+  </footer>
+
+  <script>
+    const form = document.getElementById("form");
+    const tabela = document.querySelector("#tabela tbody");
+    const ano = document.getElementById("ano");
+    ano.textContent = new Date().getFullYear();
+
+    function carregarRegistros() {
+      const registros = JSON.parse(localStorage.getItem("registros")) || [];
+      tabela.innerHTML = "";
+      let totalGeral = 0;
+
+      registros.forEach((reg, index) => {
+        const total = parseFloat(reg.valor);
+        totalGeral += total;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td data-label="Data">${reg.data}</td>
+          <td data-label="Início">${reg.horaInicio}</td>
+          <td data-label="Fim">${reg.horaFim}</td>
+          <td data-label="Diária">R$ ${parseFloat(reg.valor).toFixed(2)}</td>
+          <td data-label="Rotas">${reg.rotas}</td>
+          <td data-label="Total">R$ ${total.toFixed(2)}</td>
+          <td data-label="Ações">
+            <button onclick="removerRegistro(${index})" class="text-red-400 hover:text-red-600 font-bold">X</button>
+          </td>
+        `;
+        tabela.appendChild(tr);
+      });
+
+      if (registros.length > 0) {
+        const trTotal = document.createElement("tr");
+        trTotal.innerHTML = `
+          <td colspan="5" class="text-right font-semibold">Total Geral:</td>
+          <td colspan="2" class="font-bold text-cyan-400">R$ ${totalGeral.toFixed(2)}</td>
+        `;
+        tabela.appendChild(trTotal);
+      }
+    }
+
+    function removerRegistro(index) {
+      const registros = JSON.parse(localStorage.getItem("registros")) || [];
+      registros.splice(index, 1);
+      localStorage.setItem("registros", JSON.stringify(registros));
+      carregarRegistros();
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const novoRegistro = {
+        data: form.data.value,
+        horaInicio: form.horaInicio.value,
+        horaFim: form.horaFim.value,
+        valor: form.valor.value,
+        rotas: form.rotas.value,
+      };
+
+      const registros = JSON.parse(localStorage.getItem("registros")) || [];
+      registros.push(novoRegistro);
+      localStorage.setItem("registros", JSON.stringify(registros));
+      form.reset();
+      carregarRegistros();
+    });
+
+    carregarRegistros();
+  </script>
+
+</body>
+</html>
